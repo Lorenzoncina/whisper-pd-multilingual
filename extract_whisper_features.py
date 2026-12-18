@@ -77,7 +77,10 @@ def main() -> None:
     device = resolve_device(args.device)
     print(f"loading {args.model_id} on {device}")
     processor = WhisperFeatureExtractor.from_pretrained(args.model_id)
-    model = WhisperModel.from_pretrained(args.model_id).to(device).eval()
+    #model = WhisperModel.from_pretrained(args.model_id).to(device).eval()
+    # transformers>=5 defaults to dtype="auto" (fp16 for whisper-large-v3);
+    # force fp32 so inputs match and features match what the classifier was trained on.
+    model = WhisperModel.from_pretrained(args.model_id, dtype=torch.float32).to(device).eval()
 
     rows = []
     for wav in args.wav:
