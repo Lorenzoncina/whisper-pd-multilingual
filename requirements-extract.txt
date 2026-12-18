@@ -1,5 +1,9 @@
+# Adds the Whisper feature extraction (extract_whisper_features.py).
+# torch and transformers are pinned: a transformers upgrade already changed the loaded dtype once.
+# For a CPU-only or a specific CUDA build of torch, install it first from the matching index
+# (see the Dockerfile), then this file.
 -r requirements.txt
-torch
-transformers
-soundfile
-librosa
+torch==2.15.0
+transformers==5.27.1
+soundfile==0.14.0
+librosa==1.0.1

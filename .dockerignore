@@ -1,0 +1,15 @@
+# The image downloads its own encoder weights: do not send the local copy (1.2 GB) to the build
+weights/
+.hf_cache/
+
+.git/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.ipynb
+.pytest_cache/
+tests/
+
+# Feature tables and predictions produced locally
+*.csv

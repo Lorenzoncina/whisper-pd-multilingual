@@ -3,3 +3,5 @@ __pycache__/
 .hf_cache/
 .venv/
 .ipynb_checkpoints/
+.pytest_cache/
+weights/
