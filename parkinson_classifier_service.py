@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
@@ -29,6 +31,8 @@ import soundfile as sf
 import torch
 from transformers import WhisperFeatureExtractor
 from transformers.models.whisper.modeling_whisper import WhisperEncoder
+
+logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CLASSIFIER_DIR = HERE / "model"
@@ -112,10 +116,39 @@ def load_audio(source: Union[str, Path, bytes], min_seconds: float = 0.0) -> Loa
 # Hardware
 # ===================================================================
 
+def cuda_supported() -> bool:
+    """
+    True when there is a GPU AND this torch build has kernels for it.
+
+    torch.cuda.is_available() alone is not enough: on a GPU older than the build supports (e.g. a V100,
+    sm_70, with the cu132 build, which starts at sm_75) it returns True, and every computation then fails
+    with "no kernel image is available". A driver too old for the build already makes it return False.
+    """
+    if not torch.cuda.is_available():
+        return False
+    major, minor = torch.cuda.get_device_capability(0)
+    for arch in torch.cuda.get_arch_list():
+        match = re.fullmatch(r"(sm|compute)_(\d+)(\d)[a-z]?", arch)
+        if not match:
+            continue
+        kind, arch_major, arch_minor = match.group(1), int(match.group(2)), int(match.group(3))
+        # sm_XY binaries run on the same major version, minor >= Y; compute_XY (PTX) on any newer GPU
+        if kind == "sm" and arch_major == major and arch_minor <= minor:
+            return True
+        if kind == "compute" and (arch_major, arch_minor) <= (major, minor):
+            return True
+    logger.warning(
+        "GPU %s (sm_%d%d) is not supported by this torch build (%s, kernels for %s): using the CPU",
+        torch.cuda.get_device_name(0), major, minor, torch.__version__, ", ".join(torch.cuda.get_arch_list()),
+    )
+    return False
+
+
 def resolve_device(device: Optional[str] = "auto") -> str:
+    """"auto": the GPU when there is one this torch build supports, else the CPU. Or "cpu" / "cuda"."""
     if device and device != "auto":
         return device
-    return "cuda" if torch.cuda.is_available() else "cpu"
+    return "cuda" if cuda_supported() else "cpu"
 
 
 def container_cpu_limit() -> Optional[int]:

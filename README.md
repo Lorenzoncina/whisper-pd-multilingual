@@ -199,7 +199,7 @@ Requests are processed one at a time. On 4 CPUs one request takes about 10 s; on
 
 | Environment variable | Default | |
 | --- | --- | --- |
-| `DEVICE` | `auto` | `auto` uses the GPU when one is visible, else the CPU. Or `cpu`, `cuda`. |
+| `DEVICE` | `auto` | `auto` uses the GPU when there is one the installed torch build supports, else the CPU. Or `cpu`, `cuda`. |
 | `TORCH_NUM_THREADS` | container CPU quota | CPU threads for torch. Left to torch's default without a quota. |
 | `MAX_UPLOAD_MB` | `25` | Largest accepted upload. |
 | `MIN_AUDIO_SECONDS` | `1.0` | Shortest accepted audio. |
@@ -209,18 +209,19 @@ The server logs request ids, sizes and timings, never the audio or the result: t
 
 ## Docker
 
-The image contains both models and needs no network at runtime.
+The image contains both models and needs no network at runtime. The same image runs on CPU and GPU servers: with `DEVICE=auto` (the default) it uses the GPU when there is one it supports, otherwise the CPU.
 
 ```bash
-docker build -t parkinson-api .                    # CPU
-docker run -p 8000:8000 parkinson-api
-
-docker build -t parkinson-api:gpu \
-  --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cu132 .
-docker run --gpus all -p 8000:8000 parkinson-api:gpu   # needs the NVIDIA Container Toolkit
+docker build -t parkinson-api .
+docker run -p 8000:8000 parkinson-api                   # CPU
+docker run --gpus all -p 8000:8000 parkinson-api        # GPU, needs the NVIDIA Container Toolkit
 ```
 
-The GPU image also runs on a machine without a GPU, on the CPU. The container serves plain HTTP on port 8000: terminate HTTPS in front of it (reverse proxy, ingress or load balancer).
+To use a GPU, the server needs an NVIDIA driver 580 or newer and a GPU of compute capability 7.5 or newer (T4, RTX 20xx and later, A100, A40, L4, H100...). On an older GPU, such as a V100, or with an older driver, the service runs on the CPU and logs why. `GET /v1/health` reports the device in use.
+
+torch is the CUDA 13.2 build, which adds about 4-5 GB to the image. For servers that will never have a GPU, `--build-arg TORCH_VARIANT=cpu` builds a CPU-only image without it.
+
+The container serves plain HTTP on port 8000: terminate HTTPS in front of it (reverse proxy, ingress or load balancer).
 
 ## Tests
 

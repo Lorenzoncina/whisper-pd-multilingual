@@ -21,6 +21,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal, Optional
 
+import torch
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -139,7 +140,8 @@ async def lifespan(app: FastAPI):
     # One inference at a time: the encoder uses every CPU thread (or the whole GPU) on its own, so
     # parallel requests would only slow each other down. Extra requests wait their turn.
     app.state.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="inference")
-    logger.info("Models loaded on %s in %.1f s", app.state.service.device, time.time() - started)
+    logger.info("Models loaded on %s in %.1f s (torch CPU threads: %d)",
+                app.state.service.device, time.time() - started, torch.get_num_threads())
     yield
     app.state.executor.shutdown(wait=False, cancel_futures=True)
 
