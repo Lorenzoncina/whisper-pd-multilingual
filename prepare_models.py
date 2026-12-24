@@ -5,7 +5,7 @@ Run once before using the service locally; the Docker build runs it to bake the 
 image. Only the encoder is kept because the decoder is never used: about 1.3 GB instead of 3 GB.
 
 The revision is pinned so that the encoder, and with it the features the classifier sees, cannot
-change under you. The weights are saved in float16, the checkpoint's own precision, so nothing is
+change. The weights are saved in float16, the checkpoint's own precision, so nothing is
 lost: the service loads them as float32, exactly as the training features were computed.
 
 Deliberately imports nothing from the service module, so the Docker layer that holds the weights
